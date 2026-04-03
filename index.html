@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PASCOA DA MORTE — Procon Tubarão 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Metal+Mania&family=Share+Tech+Mono&family=Oswald:wght@700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --blood:     #cc0000;
+    --ember:     #ff4400;
+    --lava:      #ff7700;
+    --gold:      #ffaa00;
+    --dim:       #1a0800;
+    --dark:      #0d0500;
+    --bone:      #c8b89a;
+    --rust:      #8b2500;
+    --steel:     #3a3530;
+    --smoke:     #1e1a16;
+    --toxic:     #aaff00;
+    --glow-red:  0 0 8px #ff2200, 0 0 20px #aa0000;
+    --glow-gold: 0 0 8px #ffaa00, 0 0 18px #884400;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Share Tech Mono', monospace;
+    background: var(--dark);
+    color: var(--bone);
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* ── PIXEL FIRE CANVAS ── */
+  #fireCanvas {
+    position: fixed;
+    bottom: 0; left: 0;
+    width: 100%; height: 220px;
+    image-rendering: pixelated;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* Dark overlay so fire doesn't overpower content */
+  .fire-vignette {
+    position: fixed;
+    bottom: 0; left: 0; right: 0; height: 280px;
+    background: linear-gradient(to top, transparent 0%, var(--dark) 100%);
+    z-index: 1; pointer-events: none;
+  }
+
+  /* ── SCANLINES OVERLAY ── */
+  .scanlines {
+    position: fixed; inset: 0; z-index: 2; pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0px, transparent 3px,
+      rgba(0,0,0,0.18) 3px, rgba(0,0,0,0.18) 4px
+    );
+  }
+
+  /* ── WRAPPER ── */
+  .wrapper { position: relative; z-index: 3; max-width: 1200px; margin: 0 auto; padding: 0 24px 120px; }
+
+  /* ── SKULL DIVIDER ── */
+  .skull-divider {
+    text-align: center; font-size: 18px; letter-spacing: 6px;
+    color: var(--rust); margin: 6px 0; opacity: 0.7;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 48px 0 32px;
+    text-align: center;
+    border-bottom: 3px solid var(--rust);
+    position: relative;
+    margin-bottom: 40px;
+  }
+  header::before {
+    content: '☠ DESTRUIÇÃO DE PREÇOS ☠';
+    display: block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px; letter-spacing: 4px;
+    color: var(--ember); margin-bottom: 14px;
+    animation: flicker 2.3s infinite;
+  }
+  header h1 {
+    font-family: 'Metal Mania', cursive;
+    font-size: clamp(38px, 7vw, 80px);
+    color: var(--blood);
+    text-shadow: var(--glow-red), 4px 4px 0 #000;
+    line-height: 1.05;
+    letter-spacing: 2px;
+    animation: headbang 4s ease-in-out infinite;
+  }
+  header h1 span { color: var(--lava); text-shadow: var(--glow-gold); }
+  header .sub {
+    font-size: 13px; color: var(--bone); letter-spacing: 3px;
+    margin-top: 12px; opacity: 0.7;
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .rune-row {
+    font-size: 22px; letter-spacing: 10px; color: var(--rust);
+    margin-top: 14px; animation: pulse-rune 3s ease-in-out infinite;
+  }
+
+  @keyframes flicker {
+    0%,100%{opacity:1} 92%{opacity:1} 93%{opacity:.4} 95%{opacity:1} 97%{opacity:.6} 98%{opacity:1}
+  }
+  @keyframes headbang {
+    0%,100%{transform:skewX(0deg) scaleY(1)} 50%{transform:skewX(-1deg) scaleY(1.005)}
+  }
+  @keyframes pulse-rune {
+    0%,100%{opacity:.5;letter-spacing:10px} 50%{opacity:1;letter-spacing:14px}
+  }
+
+  /* ── KPI CARDS ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px; margin-bottom: 40px;
+  }
+  .kpi-card {
+    background: var(--smoke);
+    border: 2px solid var(--rust);
+    padding: 20px 16px;
+    text-align: center;
+    position: relative;
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+    transition: border-color .15s, transform .15s;
+  }
+  .kpi-card:hover {
+    border-color: var(--ember);
+    transform: translateY(-3px);
+    box-shadow: 0 0 18px rgba(255,68,0,.35);
+  }
+  .kpi-card::before {
+    content:''; position:absolute; inset:0;
+    background: linear-gradient(135deg, rgba(204,0,0,.06) 0%, transparent 60%);
+    pointer-events:none;
+  }
+  .kpi-icon { font-size: 22px; margin-bottom: 6px; filter: grayscale(0.3); }
+  .kpi-value {
+    font-family: 'Metal Mania', cursive;
+    font-size: 26px; color: var(--lava);
+    text-shadow: var(--glow-gold);
+  }
+  .kpi-label {
+    font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--bone); opacity: .55; margin-top: 3px;
+  }
+
+  /* ── SECTION TITLE ── */
+  .section-title {
+    font-family: 'Metal Mania', cursive;
+    font-size: 22px; color: var(--gold);
+    text-shadow: var(--glow-gold);
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 12px;
+    letter-spacing: 1px;
+  }
+  .section-title::before { content: '⚔'; color: var(--blood); font-size: 18px; }
+  .section-title::after {
+    content:''; flex:1; height:2px;
+    background: linear-gradient(90deg, var(--rust), transparent);
+  }
+
+  /* ── FILTER TABS ── */
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .ftab {
+    background: var(--dim);
+    border: 2px solid var(--rust);
+    color: var(--bone);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px; letter-spacing: 1px;
+    padding: 8px 16px; cursor: pointer;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    transition: all .15s; text-transform: uppercase;
+  }
+  .ftab:hover, .ftab.active {
+    background: var(--blood);
+    border-color: var(--ember);
+    color: #fff;
+    text-shadow: var(--glow-red);
+    box-shadow: 0 0 12px rgba(255,68,0,.4);
+  }
+
+  /* ── CHART CARDS ── */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px; margin-bottom: 24px;
+  }
+  @media(max-width:760px){ .chart-grid { grid-template-columns:1fr; } }
+
+  .chart-card {
+    background: var(--smoke);
+    border: 2px solid var(--steel);
+    padding: 22px;
+    position: relative;
+    overflow: hidden;
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+    transition: border-color .2s;
+  }
+  .chart-card:hover { border-color: var(--rust); }
+  .chart-card::after {
+    content:'';
+    position: absolute; top:0; left:0; right:0; height:3px;
+    background: linear-gradient(90deg, var(--blood), var(--ember), var(--gold), transparent);
+  }
+  .chart-card.full { grid-column: 1/-1; }
+
+  .chart-title {
+    font-family: 'Oswald', sans-serif;
+    font-size: 13px; color: var(--gold);
+    letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 18px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .chart-title .skull { color: var(--blood); font-size: 14px; }
+
+  /* ── RANKING TABLE ── */
+  .rank-table { width:100%; border-collapse:collapse; }
+  .rank-table th {
+    font-size: 9px; text-transform: uppercase; letter-spacing: 2px;
+    color: var(--rust); padding: 8px 10px; text-align:left;
+    border-bottom: 2px solid var(--rust);
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .rank-table td {
+    padding: 9px 10px; font-size: 12px;
+    border-bottom: 1px solid var(--steel);
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .rank-table tr:hover td { background: rgba(204,0,0,.08); }
+  .rank-num {
+    width: 26px; height: 26px;
+    display: inline-flex; align-items:center; justify-content:center;
+    font-size: 12px; font-weight: 900;
+    border: 1px solid var(--rust); color: var(--lava);
+  }
+  .rank-bar-wrap { background: var(--dim); height: 7px; width:100%; min-width:70px; }
+  .rank-bar { background: linear-gradient(90deg, var(--blood), var(--ember)); height:7px; }
+
+  /* ── OUTLIER PILLS ── */
+  .outlier-grid { display:flex; flex-wrap:wrap; gap:10px; }
+  .outlier-pill {
+    background: var(--dim);
+    border: 1px solid var(--rust);
+    padding: 10px 16px; font-size: 12px;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--bone);
+    display: flex; align-items:center; gap:10px;
+    clip-path: polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);
+    transition: border-color .15s;
+  }
+  .outlier-pill:hover { border-color: var(--ember); }
+  .outlier-pill .tag {
+    font-size:9px; letter-spacing:1px; text-transform:uppercase;
+    padding: 3px 8px; font-weight:900;
+  }
+  .tag-hi  { background: var(--blood);  color:#fff; }
+  .tag-lo  { background: #1a4400; color: var(--toxic); border: 1px solid var(--toxic); }
+  .price-hi { color: var(--ember); font-weight:900; }
+  .price-lo { color: var(--toxic); font-weight:900; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width:6px; }
+  ::-webkit-scrollbar-track { background: var(--dark); }
+  ::-webkit-scrollbar-thumb { background: var(--rust); }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align:center; padding:30px;
+    font-size:10px; letter-spacing:3px; text-transform:uppercase;
+    color: var(--rust); opacity:.6;
+    border-top: 2px solid var(--rust);
+    font-family: 'Share Tech Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<!-- PIXEL FIRE -->
+<canvas id="fireCanvas"></canvas>
+<div class="fire-vignette"></div>
+<div class="scanlines"></div>
+
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <h1>PÁSCOA<br><span>DA MORTE</span></h1>
+    <div class="sub">PROCON TUBARÃO / SC · 18 DE MARÇO DE 2026 · 9 MERCADOS · 31 PRODUTOS</div>
+    <div class="rune-row">☠ ⚔ ☠ ⚔ ☠</div>
+  </header>
+
+  <!-- KPI -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-icon">🏪</div>
+      <div class="kpi-value">9</div>
+      <div class="kpi-label">LOJAS DESTRUÍDAS</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon">🥚</div>
+      <div class="kpi-value">31</div>
+      <div class="kpi-label">PRODUTOS ANALISADOS</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon">💀</div>
+      <div class="kpi-value">R$5,78</div>
+      <div class="kpi-label">MENOR PREÇO</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon">🔥</div>
+      <div class="kpi-value">R$149,99</div>
+      <div class="kpi-label">MAIOR PREÇO</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon">⚡</div>
+      <div class="kpi-value">50%</div>
+      <div class="kpi-label">VAR. MÁXIMA</div>
+    </div>
+  </div>
+
+  <!-- MAIN CHART -->
+  <div class="section-title">COMPARATIVO POR PRODUTO</div>
+  <div class="filter-bar" id="filterBar">
+    <button class="ftab active" data-cat="lacta">// LACTA</button>
+    <button class="ftab" data-cat="garoto">// GAROTO</button>
+    <button class="ftab" data-cat="nestle">// NESTLÉ</button>
+    <button class="ftab" data-cat="kinder">// KINDER / FERRERO</button>
+    <button class="ftab" data-cat="barras">// BARRAS 80G</button>
+    <button class="ftab" data-cat="caixas">// CAIXAS / BIS</button>
+  </div>
+
+  <div class="chart-card full" style="margin-bottom:24px;">
+    <div class="chart-title"><span class="skull">☠</span><span id="chartSubtitle">LINHA LACTA — PREÇOS POR LOJA</span></div>
+    <div style="position:relative;width:100%;height:400px;">
+      <canvas id="mainChart"></canvas>
+    </div>
+  </div>
+
+  <!-- TWO-COL -->
+  <div class="chart-grid">
+
+    <div class="chart-card">
+      <div class="chart-title"><span class="skull">☠</span>RANKING DE LOJAS — PREÇO MÉDIO</div>
+      <table class="rank-table" id="rankTable"></table>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title"><span class="skull">☠</span>VARIAÇÃO DE PREÇO POR PRODUTO</div>
+      <div style="position:relative;width:100%;height:310px;">
+        <canvas id="varChart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title"><span class="skull">☠</span>DISTRIBUIÇÃO POR CATEGORIA</div>
+      <div style="position:relative;width:100%;height:270px;">
+        <canvas id="pieChart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title"><span class="skull">☠</span>RADAR DE PREÇOS — LOJAS SELECIONADAS</div>
+      <div style="position:relative;width:100%;height:270px;">
+        <canvas id="radarChart"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- OUTLIERS -->
+  <div class="section-title">OUTLIERS — ABUSADOS & SALVADORES</div>
+  <div class="chart-card" style="margin-bottom:24px;">
+    <div class="outlier-grid" id="outlierGrid"></div>
+  </div>
+
+  <!-- CHEAPEST -->
+  <div class="section-title">ONDE COMPRAR MAIS BARATO</div>
+  <div class="chart-card full">
+    <div class="chart-title"><span class="skull">☠</span>MENOR PREÇO POR PRODUTO — LOJA VENCEDORA</div>
+    <div style="position:relative;width:100%;height:340px;">
+      <canvas id="cheapChart"></canvas>
+    </div>
+    <div id="cheapLegend" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;font-size:11px;font-family:'Share Tech Mono',monospace;"></div>
+  </div>
+
+</div>
+
+<footer>☠ PROCON TUBARÃO / SC — DEPARTAMENTO DE DEFESA DO CONSUMIDOR — MARÇO 2026 ☠</footer>
+
+<!-- ═══════════════════════════════════════════════════════ SCRIPTS ═══ -->
+<script>
+// ──────────────────────────────────────────────────────────────
+// PIXEL FIRE  (low FPS DOOM-style)
+// ──────────────────────────────────────────────────────────────
+(function() {
+  const canvas = document.getElementById('fireCanvas');
+  const W = 160, H = 55;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // fire palette: black → dark red → red → orange → yellow → white
+  const palette = [];
+  for(let i=0;i<256;i++){
+    let r,g,b;
+    if(i<64)      { r=Math.floor(i*2);        g=0;                    b=0; }
+    else if(i<128){ r=128+Math.floor((i-64));  g=Math.floor((i-64)*2);b=0; }
+    else if(i<192){ r=192+Math.floor((i-128)/2); g=128+Math.floor((i-128)); b=0; }
+    else           { r=255; g=192+Math.floor((i-192)*0.8); b=Math.floor((i-192)*1.5); }
+    palette[i] = [Math.min(r,255), Math.min(g,255), Math.min(b,255)];
+  }
+
+  const fire = new Uint8Array(W * H);
+  // seed bottom row
+  for(let x=0;x<W;x++) fire[(H-1)*W+x] = 220 + Math.random()*35;
+
+  const imgData = ctx.createImageData(W, H);
+
+  function stepFire(){
+    for(let y=0;y<H-1;y++){
+      for(let x=0;x<W;x++){
+        const below = fire[(y+1)*W + x];
+        const decay = Math.floor(Math.random()*3);
+        const sx = x + Math.floor(Math.random()*3)-1;
+        const tx = Math.max(0, Math.min(W-1, sx));
+        fire[y*W + tx] = Math.max(0, below - decay);
+      }
+    }
+    // re-seed bottom
+    for(let x=0;x<W;x++){
+      const v = fire[(H-1)*W+x];
+      fire[(H-1)*W+x] = v > 10 ? v - Math.floor(Math.random()*4) : 200 + Math.random()*55;
+    }
+  }
+
+  function drawFire(){
+    const d = imgData.data;
+    for(let i=0;i<W*H;i++){
+      const c = palette[fire[i]];
+      d[i*4]   = c[0];
+      d[i*4+1] = c[1];
+      d[i*4+2] = c[2];
+      d[i*4+3] = fire[i] < 5 ? 0 : 220;
+    }
+    ctx.putImageData(imgData,0,0);
+  }
+
+  // ~8 FPS for that chunky DOOM feel
+  setInterval(()=>{ stepFire(); drawFire(); }, 120);
+})();
+
+
+// ──────────────────────────────────────────────────────────────
+// CHART DATA
+// ──────────────────────────────────────────────────────────────
+const lojas = ['Komprão','Angeloni','Menegaz','Fort Atac.','Giassi','Líder Atac.','Combo','Havan','Americanas'];
+
+const rawData = {
+  lacta: {
+    label: 'LINHA LACTA — PREÇOS POR LOJA',
+    products: [
+      { name:'Ao Leite 157g',   prices:[49.90,56.99,65.90,49.90,56.98,51.99,51.98,69.99,54.99] },
+      { name:'Oreo 239g',       prices:[null,58.99,69.98,51.90,56.98,61.99,53.98,69.99,56.99] },
+      { name:'Favoritos 540g',  prices:[119.90,119.99,137.90,119.89,124.98,119.98,119.98,149.99,119.99] },
+      { name:'Ouro Branco 359g',prices:[77.90,82.99,94.90,74.90,82.98,84.99,77.98,99.99,79.99] },
+      { name:'Bis Leite 305g',  prices:[75.90,80.99,91.98,72.90,80.98,82.99,75.98,99.99,77.99] },
+      { name:'Barbie 166g',     prices:[87.90,93.99,105.90,87.89,93.98,94.99,87.98,114.99,89.99] },
+      { name:'HotWheels 166g',  prices:[87.90,93.99,105.90,87.89,89.98,94.99,87.98,114.99,89.99] },
+    ]
+  },
+  garoto: {
+    label: 'LINHA GAROTO — PREÇOS POR LOJA',
+    products: [
+      { name:'Talento 350g',    prices:[79.89,79.99,null,79.90,79.90,79.99,76.90,null,null] },
+      { name:'Serenata 217g',   prices:[57.89,56.99,null,57.90,59.90,55.89,56.90,null,null] },
+      { name:'Crocante 227g',   prices:[57.89,56.99,null,57.90,59.90,null,56.90,null,null] },
+      { name:'Baton 204g',      prices:[74.90,66.99,null,66.90,66.90,55.89,65.90,null,null] },
+    ]
+  },
+  nestle: {
+    label: 'LINHA NESTLÉ — PREÇOS POR LOJA',
+    products: [
+      { name:'Alpino 349,5g',   prices:[79.89,79.99,null,79.90,82.90,70.99,78.90,null,null] },
+      { name:'Kit Kat 338g',    prices:[82.99,79.99,null,79.90,82.90,111.99,78.90,null,null] },
+      { name:'Galak 199g',      prices:[57.89,56.99,null,57.90,59.90,53.89,56.90,null,null] },
+      { name:'Prestígio 225g',  prices:[null,56.99,null,57.90,59.90,53.89,56.90,null,null] },
+      { name:'Classic 199g',    prices:[57.89,56.99,null,57.90,59.90,53.89,56.90,null,null] },
+    ]
+  },
+  kinder: {
+    label: 'KINDER & FERRERO — PREÇOS POR LOJA',
+    products: [
+      { name:'Kinder 150g',       prices:[104.89,104.99,105.98,109.89,104.98,104.99,102.98,124.99,104.99] },
+      { name:'Kinder 100g',       prices:[79.90,84.90,null,84.90,84.88,84.99,82.98,99.99,84.99] },
+      { name:'Ferrero Rocher 225g',prices:[114.89,114.99,null,119.89,114.98,112.99,110.90,139.99,114.99] },
+    ]
+  },
+  barras: {
+    label: 'BARRAS 80G — PREÇOS POR LOJA',
+    products: [
+      { name:'Barra Nestlé 80g', prices:[6.99,10.99,9.98,8.49,7.98,9.19,9.28,9.99,9.99] },
+      { name:'Barra Lacta 80g',  prices:[8.49,9.49,9.98,8.49,8.08,7.89,7.48,null,8.99] },
+      { name:'Barra Garoto 80g', prices:[6.99,8.59,null,6.98,8.58,5.89,6.48,7.99,8.99] },
+    ]
+  },
+  caixas: {
+    label: 'CAIXAS DE BOMBONS & BIS — PREÇOS POR LOJA',
+    products: [
+      { name:'Caixa Nestlé 251g',  prices:[12.99,14.99,17.98,14.75,19.98,13.99,19.28,14.99,19.99] },
+      { name:'Caixa Lacta 250,6g', prices:[17.89,14.99,17.98,13.98,19.38,16.99,18.38,19.99,20.99] },
+      { name:'Caixa Garoto 250g',  prices:[15.99,14.99,16.99,14.75,18.90,12.88,17.90,18.99,18.99] },
+      { name:'Bis 100,8g',         prices:[5.79,6.99,6.99,5.78,6.28,6.49,6.48,8.99,8.49] },
+    ]
+  }
+};
+
+function avg(arr){ const v=arr.filter(x=>x!==null); return v.reduce((a,b)=>a+b,0)/v.length; }
+function fmt(n){ return n==null?'—':'R$ '+n.toFixed(2).replace('.',','); }
+
+// ── CHART.JS GLOBAL DEFAULTS ──────────────────────────────────
+Chart.defaults.color = '#c8b89a';
+Chart.defaults.font.family = "'Share Tech Mono', monospace";
+
+// ── DOOM COLOR PALETTE FOR DATASETS ──
+const doomColors = [
+  {bg:'rgba(204,0,0,.8)',   border:'#ff2200'},
+  {bg:'rgba(255,68,0,.8)',  border:'#ff7700'},
+  {bg:'rgba(255,170,0,.8)', border:'#ffdd00'},
+  {bg:'rgba(100,0,180,.8)', border:'#cc44ff'},
+  {bg:'rgba(0,140,0,.75)',  border:'#00ff44'},
+  {bg:'rgba(0,100,160,.8)', border:'#00ccff'},
+  {bg:'rgba(180,0,80,.8)',  border:'#ff0066'},
+];
+
+// ── MAIN CHART ────────────────────────────────────────────────
+let mainChartInst = null;
+function buildMain(cat){
+  const d = rawData[cat];
+  document.getElementById('chartSubtitle').textContent = d.label;
+  const datasets = d.products.map((p,i)=>({
+    label: p.name,
+    data: p.prices,
+    backgroundColor: doomColors[i%7].bg,
+    borderColor: doomColors[i%7].border,
+    borderWidth: 2,
+    borderRadius: 2,
+    borderSkipped: false,
+  }));
+  if(mainChartInst) mainChartInst.destroy();
+  mainChartInst = new Chart(document.getElementById('mainChart'),{
+    type:'bar',
+    data:{ labels:lojas, datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{ labels:{ font:{size:10,weight:'bold'}, boxWidth:10, padding:12, color:'#c8b89a' }},
+        tooltip:{ callbacks:{ label: ctx=>` ${ctx.dataset.label}: ${fmt(ctx.raw)}` }, backgroundColor:'#1e1a16', borderColor:'#8b2500', borderWidth:1 }
+      },
+      scales:{
+        x:{ ticks:{ color:'#c8b89a', font:{size:10} }, grid:{ color:'rgba(139,37,0,.2)' } },
+        y:{ ticks:{ color:'#c8b89a', callback:v=>'R$'+v }, grid:{ color:'rgba(139,37,0,.2)' } }
+      }
+    }
+  });
+}
+document.getElementById('filterBar').addEventListener('click',e=>{
+  const b=e.target.closest('.ftab'); if(!b) return;
+  document.querySelectorAll('.ftab').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  buildMain(b.dataset.cat);
+});
+buildMain('lacta');
+
+// ── RANKING ───────────────────────────────────────────────────
+(function(){
+  const allPrices = {}; lojas.forEach((_,i)=>allPrices[i]=[]);
+  Object.values(rawData).forEach(cat=>cat.products.forEach(p=>p.prices.forEach((v,i)=>{ if(v!==null) allPrices[i].push(v); })));
+  const avgs = lojas.map((_,i)=>({ name:lojas[i], avg: avg(allPrices[i]) }));
+  avgs.sort((a,b)=>a.avg-b.avg);
+  const maxA = avgs[avgs.length-1].avg;
+  const medals = ['I','II','III'];
+  document.getElementById('rankTable').innerHTML =
+    `<thead><tr><th>#</th><th>LOJA</th><th>PREÇO MÉD.</th><th>ÍNDICE</th></tr></thead><tbody>` +
+    avgs.map((r,i)=>`<tr>
+      <td><span class="rank-num">${medals[i]||i+1}</span></td>
+      <td style="color:${i===0?'#aaff00':i===avgs.length-1?'#ff2200':'#c8b89a'};font-weight:bold">${r.name}</td>
+      <td style="color:${i===0?'#aaff00':'#ff7700'}">R$${r.avg.toFixed(2)}</td>
+      <td><div class="rank-bar-wrap"><div class="rank-bar" style="width:${(r.avg/maxA*100).toFixed(1)}%"></div></div></td>
+    </tr>`).join('')+'</tbody>';
+})();
+
+// ── VARIATION CHART ───────────────────────────────────────────
+(function(){
+  const items = [
+    { name:'Lacta Ao Leite',  prices:[49.90,56.99,65.90,49.90,56.98,51.99,51.98,69.99,54.99] },
+    { name:'Caixa Lacta',     prices:[17.89,14.99,17.98,13.98,19.38,16.99,18.38,19.99,20.99] },
+    { name:'Kit Kat 338g',    prices:[82.99,79.99,null,79.90,82.90,111.99,78.90,null,null] },
+    { name:'Barra Nestlé',    prices:[6.99,10.99,9.98,8.49,7.98,9.19,9.28,9.99,9.99] },
+    { name:'Ferrero 225g',    prices:[114.89,114.99,null,119.89,114.98,112.99,110.90,139.99,114.99] },
+    { name:'Garoto Baton',    prices:[74.90,66.99,null,66.90,66.90,55.89,65.90,null,null] },
+    { name:'Kinder 150g',     prices:[104.89,104.99,105.98,109.89,104.98,104.99,102.98,124.99,104.99] },
+  ];
+  const vars = items.map(it=>{ const v=it.prices.filter(x=>x!==null); return +(((Math.max(...v)-Math.min(...v))/Math.min(...v))*100).toFixed(1); });
+  new Chart(document.getElementById('varChart'),{
+    type:'bar',
+    data:{ labels:items.map(it=>it.name), datasets:[{
+      label:'VAR %',
+      data:vars,
+      backgroundColor: vars.map(v=>v>25?'rgba(204,0,0,.85)':v>15?'rgba(255,110,0,.85)':'rgba(100,180,0,.8)'),
+      borderRadius:2, borderSkipped:false,
+    }]},
+    options:{
+      indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:ctx=>` ${ctx.raw}%`}, backgroundColor:'#1e1a16', borderColor:'#8b2500', borderWidth:1} },
+      scales:{
+        x:{ ticks:{ callback:v=>v+'%', color:'#c8b89a', font:{size:10} }, grid:{color:'rgba(139,37,0,.2)'} },
+        y:{ ticks:{ color:'#c8b89a', font:{size:10} }, grid:{display:false} }
+      }
+    }
+  });
+})();
+
+// ── PIE CHART ─────────────────────────────────────────────────
+(function(){
+  new Chart(document.getElementById('pieChart'),{
+    type:'doughnut',
+    data:{
+      labels:['Lacta','Garoto','Nestlé','Kinder/Ferrero','Barras 80g','Caixas/Bis'],
+      datasets:[{ data:[11,4,5,3,3,4],
+        backgroundColor:['#cc0000','#ff4400','#ff7700','#ffaa00','#888800','#006644'],
+        borderWidth:3, borderColor:'#0d0500', hoverOffset:10
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'58%',
+      plugins:{ legend:{ position:'right', labels:{ font:{size:10}, boxWidth:10, padding:10, color:'#c8b89a' }}}
+    }
+  });
+})();
+
+// ── RADAR ─────────────────────────────────────────────────────
+(function(){
+  const selectedLojas = ['Komprão','Angeloni','Fort Atac.','Giassi','Líder Atac.','Combo'];
+  const products = [
+    { prices:[49.90,56.99,49.90,56.98,51.99,51.98] },
+    { prices:[114.89,114.99,119.89,114.98,112.99,110.90] },
+    { prices:[104.89,104.99,109.89,104.98,104.99,102.98] },
+    { prices:[74.90,66.99,66.90,66.90,55.89,65.90] },
+    { prices:[15.99,14.99,14.75,18.90,12.88,17.90] },
+  ];
+  const avgPerLoja = selectedLojas.map((_,i)=>+avg(products.map(p=>p.prices[i])).toFixed(2));
+  new Chart(document.getElementById('radarChart'),{
+    type:'radar',
+    data:{
+      labels: selectedLojas,
+      datasets:[{ label:'PREÇO MÉDIO', data:avgPerLoja,
+        backgroundColor:'rgba(204,0,0,0.2)', borderColor:'#ff2200', borderWidth:2,
+        pointBackgroundColor:'#ff4400', pointRadius:5
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{ r:{
+        ticks:{ color:'#c8b89a', font:{size:9}, backdropColor:'transparent', callback:v=>'R$'+v },
+        grid:{ color:'rgba(139,37,0,.35)' }, angleLines:{ color:'rgba(139,37,0,.5)' },
+        pointLabels:{ font:{size:10,weight:'bold'}, color:'#ffaa00' }
+      }}
+    }
+  });
+})();
+
+// ── OUTLIERS ──────────────────────────────────────────────────
+(function(){
+  const outliers = [
+    { name:'Kit Kat 338g',        loja:'Líder Atac.',  price:'R$111,99', tag:'hi', ref:'ref R$79-83' },
+    { name:'Ferrero Rocher 225g', loja:'Havan',        price:'R$139,99', tag:'hi', ref:'ref R$110-119' },
+    { name:'Lacta Ao Leite 157g', loja:'Menegaz',      price:'R$65,90',  tag:'hi', ref:'ref R$49,90' },
+    { name:'Barra Nestlé 80g',    loja:'Angeloni',     price:'R$10,99',  tag:'hi', ref:'ref R$6,99' },
+    { name:'Caixa Lacta 250,6g',  loja:'Americanas',   price:'R$20,99',  tag:'hi', ref:'ref R$13,98' },
+    { name:'Garoto Baton 204g',   loja:'Líder Atac.',  price:'R$55,89',  tag:'lo', ref:'ref R$74,90' },
+    { name:'Caixa Garoto 250g',   loja:'Líder Atac.',  price:'R$12,88',  tag:'lo', ref:'ref R$18,99' },
+    { name:'Barra Garoto 80g',    loja:'Líder Atac.',  price:'R$5,89',   tag:'lo', ref:'ref R$8,59' },
+  ];
+  document.getElementById('outlierGrid').innerHTML = outliers.map(o=>`
+    <div class="outlier-pill">
+      <span class="tag ${o.tag==='hi'?'tag-hi':'tag-lo'}">${o.tag==='hi'?'↑ CARO':'↓ BARATO'}</span>
+      <span><strong>${o.name}</strong> — ${o.loja}</span>
+      <span class="${o.tag==='hi'?'price-hi':'price-lo'}">${o.price}</span>
+      <span style="color:#8b2500;font-size:10px">${o.ref}</span>
+    </div>`).join('');
+})();
+
+// ── CHEAPEST CHART ────────────────────────────────────────────
+(function(){
+  const items = [
+    { name:'Lacta Ao Leite',    min:49.90, loja:'Komprão' },
+    { name:'Lacta Oreo',        min:51.90, loja:'Fort Atac.' },
+    { name:'Lacta Favoritos',   min:119.89,loja:'Fort Atac.' },
+    { name:'Lacta Bis',         min:72.90, loja:'Fort Atac.' },
+    { name:'Lacta Ouro Branco', min:74.90, loja:'Fort Atac.' },
+    { name:'Lacta Barbie',      min:87.89, loja:'Fort Atac.' },
+    { name:'Garoto Talento',    min:76.90, loja:'Combo' },
+    { name:'Garoto Baton',      min:55.89, loja:'Líder Atac.' },
+    { name:'Alpino',            min:70.99, loja:'Líder Atac.' },
+    { name:'Galak',             min:53.89, loja:'Líder Atac.' },
+    { name:'Kit Kat',           min:78.90, loja:'Combo' },
+    { name:'Ferrero Rocher',    min:110.90,loja:'Combo' },
+    { name:'Kinder 150g',       min:102.98,loja:'Combo' },
+    { name:'Bis 100,8g',        min:5.78,  loja:'Fort Atac.' },
+    { name:'Caixa Garoto',      min:12.88, loja:'Líder Atac.' },
+    { name:'Caixa Lacta',       min:13.98, loja:'Fort Atac.' },
+    { name:'Barra Garoto 80g',  min:5.89,  loja:'Líder Atac.' },
+  ];
+  const lmap = { 'Komprão':'#cc0000','Fort Atac.':'#ff7700','Líder Atac.':'#aaff00','Combo':'#00ccff','Giassi':'#ffaa00','Angeloni':'#cc44ff' };
+  new Chart(document.getElementById('cheapChart'),{
+    type:'bar',
+    data:{
+      labels: items.map(i=>i.name),
+      datasets:[{ label:'MENOR PREÇO', data:items.map(i=>i.min),
+        backgroundColor: items.map(i=>lmap[i.loja]||'#888'),
+        borderRadius:2, borderSkipped:false, borderWidth:0,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{ callbacks:{ label: ctx=>` ${fmt(ctx.raw)} — ${items[ctx.dataIndex].loja}` }, backgroundColor:'#1e1a16', borderColor:'#8b2500', borderWidth:1 }
+      },
+      scales:{
+        x:{ ticks:{ color:'#c8b89a', font:{size:9}, maxRotation:45, autoSkip:false }, grid:{color:'rgba(139,37,0,.2)'} },
+        y:{ ticks:{ color:'#c8b89a', callback:v=>'R$'+v }, grid:{color:'rgba(139,37,0,.2)'} }
+      }
+    }
+  });
+  const uniq = [...new Set(items.map(i=>i.loja))];
+  document.getElementById('cheapLegend').innerHTML = uniq.map(l=>`
+    <span style="display:flex;align-items:center;gap:6px;color:#c8b89a">
+      <span style="width:12px;height:12px;background:${lmap[l]||'#888'};display:inline-block"></span>${l}
+    </span>`).join('');
+})();
+</script>
+</body>
+</html>
